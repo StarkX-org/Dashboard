@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="NADINA Admin Dashboard - Manage organizations, applications, publications and platform moderation.">
+  <title>NADINA Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar" aria-label="Admin navigation">
+    <div class="sidebar-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L3.5 6.5V17.5L12 22L20.5 17.5V6.5L12 2Z" stroke="#F6F3EC" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M12 6V18M7 9L12 6L17 9L12 12L7 9Z" stroke="#C2475A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M7 9V14L12 17L17 14V9" stroke="#F6F3EC" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">NADINA</span>
+        <span class="brand-sub">Admin Panel</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">Management</div>
+    <nav class="sidebar-nav" aria-label="Primary">
+      <button class="nav-item is-active" data-page="dashboard">
+        <span class="nav-index">01.</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 9.5L12 3L21 9.5V20C21 20.5523 20.5523 21 20 21H15V15H9V21H4C3.44772 21 3 20.5523 3 20V9.5Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="nav-label">Dashboard Overview</span>
+      </button>
+      <button class="nav-item" data-page="organizations">
+        <span class="nav-index">02.</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M8 8C9.65685 8 11 6.65685 11 5C11 3.34315 9.65685 2 8 2C6.34315 2 5 3.34315 5 5C5 6.65685 6.34315 8 8 8Z" stroke="currentColor" stroke-width="1.6"/><path d="M16 11C17.6569 11 19 9.65685 19 8C19 6.34315 17.6569 5 16 5C14.3431 5 13 6.34315 13 8C13 9.65685 14.3431 11 16 11Z" stroke="currentColor" stroke-width="1.6"/><path d="M2 20C2 16.6863 4.68629 14 8 14C9.86 14 11.52 14.84 12.62 16.17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13 20C13 17.7909 14.7909 16 17 16C19.2091 16 21 17.7909 21 20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </span>
+        <span class="nav-label">Organizations</span>
+      </button>
+      <button class="nav-item" data-page="applications">
+        <span class="nav-index">03.</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9 5C9 3.89543 9.89543 3 11 3H13C14.1046 3 15 3.89543 15 5V6H9V5Z" stroke="currentColor" stroke-width="1.6"/><path d="M9 12H15M9 16H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </span>
+        <span class="nav-label">Applications</span>
+        <span class="nav-badge" id="sidebar-pending-badge" aria-label="Pending applications">0</span>
+      </button>
+      <button class="nav-item" data-page="publications">
+        <span class="nav-index">04.</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 19.5C4 18.1193 5.11929 17 6.5 17H20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6.5 2H20V22H6.5C5.11929 22 4 20.8807 4 19.5V4.5C4 3.11929 5.11929 2 6.5 2Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="nav-label">Publications</span>
+      </button>
+      <button class="nav-item" data-page="moderation">
+        <span class="nav-index">05.</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3L20 6V11C20 15.4 16.8 19.5 12 21C7.2 19.5 4 15.4 4 11V6L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 12L11 14L15 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="nav-label">Content Moderation</span>
+      </button>
+      <button class="nav-item" data-page="profile">
+        <span class="nav-index">06.</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 21C20 17.134 16.4183 14 12 14C7.58172 14 4 17.134 4 21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 11C14.7614 11 17 8.76142 17 6C17 3.23858 14.7614 1 12 1C9.23858 1 7 3.23858 7 6C7 8.76142 9.23858 11 12 11Z" stroke="currentColor" stroke-width="1.6"/></svg>
+        </span>
+        <span class="nav-label">Admin Profile</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-admin-card">
+        <div class="admin-avatar" aria-hidden="true">
+          <span>NA</span>
+        </div>
+        <div class="admin-meta">
+          <span class="admin-name">Nadina Admin</span>
+          <span class="admin-role">Super Administrator</span>
+        </div>
+      </div>
+      <button class="logout-btn" id="btn-logout-sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 21H5C3.89543 21 3 20.1046 3 19V5C3 3.89543 3.89543 3 5 3H9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M16 17L21 12L16 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12H9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar-mobile">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <div class="page-heading">
+          <p class="page-kicker">NADINA Platform</p>
+          <h1 class="page-title" id="page-title">Dashboard Overview</h1>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-date" id="topbar-date"></div>
+        <div class="topbar-profile">
+          <div class="topbar-avatar" aria-hidden="true">NA</div>
+          <div class="topbar-profile-meta">
+            <span class="topbar-profile-name">Nadina Admin</span>
+            <span class="topbar-profile-role">Administrator</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+
+      <section class="page is-active" id="page-dashboard">
+       
+
+       
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon stat-icon-navy" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M17 20V18C17 16.3431 15.6569 15 14 15H6C4.34315 15 3 16.3431 3 18V20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10 11C12.2091 11 14 9.20914 14 7C14 4.79086 12.2091 3 10 3C7.79086 3 6 4.79086 6 7C6 9.20914 7.79086 11 10 11Z" stroke="currentColor" stroke-width="1.6"/><path d="M21 20V18C21 16.7 20.2 15.6 19 15.13M16 3.13C17.2 3.6 18 4.7 18 6C18 7.3 17.2 8.4 16 8.87" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </div>
+              <span class="stat-label">Total Organizations</span>
+            </div>
+            <div class="stat-value" id="stat-total-orgs">0</div>
+            <p class="stat-meta">Registered on the platform</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon stat-icon-rose" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7V12L15 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </div>
+              <span class="stat-label">Pending Applications</span>
+            </div>
+            <div class="stat-value" id="stat-pending-apps">0</div>
+            <p class="stat-meta">Awaiting admin review</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon stat-icon-blue" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M9 12L11 14L15 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg>
+              </div>
+              <span class="stat-label">Approved Organizations</span>
+            </div>
+            <div class="stat-value" id="stat-approved-orgs">0</div>
+            <p class="stat-meta">Active &amp; verified</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon stat-icon-crimson" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M9 9L15 15M15 9L9 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </div>
+              <span class="stat-label">Rejected Applications</span>
+            </div>
+            <div class="stat-value" id="stat-rejected-apps">0</div>
+            <p class="stat-meta">Declined with reason</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon stat-icon-navy" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 19.5C4 18.1193 5.11929 17 6.5 17H20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6.5 2H20V22H6.5C5.11929 22 4 20.8807 4 19.5V4.5C4 3.11929 5.11929 2 6.5 2Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <span class="stat-label">Total Publications</span>
+            </div>
+            <div class="stat-value" id="stat-total-pubs">0</div>
+            <p class="stat-meta">All content items</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon stat-icon-blue" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M2 12C2 12 5 5 12 5C19 5 22 12 22 12C22 12 19 19 12 19C5 19 2 12 2 12Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
+              </div>
+              <span class="stat-label">Published Content</span>
+            </div>
+            <div class="stat-value" id="stat-published-pubs">0</div>
+            <p class="stat-meta">Visible to the public</p>
+          </article>
+        </div>
+
+        <div class="dashboard-split">
+          <div class="panel panel-table">
+            <div class="panel-header">
+              <div>
+                <p class="panel-kicker">Review queue</p>
+                <h2 class="panel-title">Applications Overview</h2>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btn-view-all-apps">View all</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Organization</th>
+                    <th>Type</th>
+                    <th>Applied Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-apps-body">
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel panel-table">
+            <div class="panel-header">
+              <div>
+                <p class="panel-kicker">Latest activity</p>
+                <h2 class="panel-title">Recent Publications</h2>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btn-view-all-pubs">View all</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Organization</th>
+                    <th>Category</th>
+                    <th>Visibility</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-pubs-body">
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel panel-actions">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">Shortcuts</p>
+              <h2 class="panel-title">Quick Actions</h2>
+            </div>
+          </div>
+          <div class="quick-actions-grid">
+            <button class="quick-action-card" id="qa-review-apps">
+              <div class="quick-action-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15" stroke="currentColor" stroke-width="1.6"/><path d="M9 12L11 14L15 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="quick-action-text">
+                <span class="quick-action-title">Review Applications</span>
+                <span class="quick-action-desc">Process pending organization requests</span>
+              </div>
+              <span class="quick-action-arrow" aria-hidden="true">&#8594;</span>
+            </button>
+            <button class="quick-action-card" id="qa-manage-orgs">
+              <div class="quick-action-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M17 20V18C17 16.3431 15.6569 15 14 15H6C4.34315 15 3 16.3431 3 18V20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10 11C12.2091 11 14 9.20914 14 7C14 4.79086 12.2091 3 10 3C7.79086 3 6 4.79086 6 7C6 9.20914 7.79086 11 10 11Z" stroke="currentColor" stroke-width="1.6"/></svg>
+              </div>
+              <div class="quick-action-text">
+                <span class="quick-action-title">Manage Organizations</span>
+                <span class="quick-action-desc">Browse and inspect registered organizations</span>
+              </div>
+              <span class="quick-action-arrow" aria-hidden="true">&#8594;</span>
+            </button>
+            <button class="quick-action-card" id="qa-moderate">
+              <div class="quick-action-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3L20 6V11C20 15.4 16.8 19.5 12 21C7.2 19.5 4 15.4 4 11V6L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="quick-action-text">
+                <span class="quick-action-title">Content Moderation</span>
+                <span class="quick-action-desc">Review platform safety and reports</span>
+              </div>
+              <span class="quick-action-arrow" aria-hidden="true">&#8594;</span>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section class="page" id="page-organizations">
+        <div class="page-intro page-intro-row">
+         
+        </div>
+
+       
+
+        <div class="panel">
+          <div class="panel-header panel-header-wrap">
+            <div>
+              <p class="panel-kicker">Directory</p>
+              <h2 class="panel-title">Organizations</h2>
+            </div>
+            <div class="panel-controls">
+              <label class="search-field" for="org-search">
+                <span class="search-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M20 20L16.5 16.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                </span>
+                <input type="search" id="org-search" class="search-input" placeholder="Search by name..." autocomplete="off">
+              </label>
+              <label class="filter-field">
+                <span class="filter-label">Type</span>
+                <select id="org-type-filter" class="filter-select">
+                  <option value="all">All types</option>
+                  <option value="Company">Company</option>
+                  <option value="Team">Team</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                  <th>Status</th>
+                  <th class="th-actions">Details</th>
+                </tr>
+              </thead>
+              <tbody id="orgs-table-body">
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span class="table-count" id="orgs-count">Showing 0 organizations</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-applications">
+       
+
+        <div class="panel">
+          <div class="panel-header panel-header-wrap">
+            <div>
+              <p class="panel-kicker">Review workflow</p>
+              <h2 class="panel-title">Organization Applications</h2>
+            </div>
+            <div class="panel-meta-note">
+              <span class="meta-dot meta-dot-pending"></span>
+              <span id="apps-pending-count">0 pending</span>
+            </div>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="Application status filter">
+            <button class="tab-btn is-active" role="tab" aria-selected="true" data-app-tab="all" id="tab-all">
+              <span>All</span>
+              <span class="tab-count" id="tab-count-all">0</span>
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-app-tab="pending" id="tab-pending">
+              <span>Pending</span>
+              <span class="tab-count" id="tab-count-pending">0</span>
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-app-tab="approved" id="tab-approved">
+              <span>Approved</span>
+              <span class="tab-count" id="tab-count-approved">0</span>
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-app-tab="rejected" id="tab-rejected">
+              <span>Rejected</span>
+              <span class="tab-count" id="tab-count-rejected">0</span>
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Organization Name</th>
+                  <th>Type</th>
+                  <th>Applied Date</th>
+                  <th>Status</th>
+                  <th class="th-actions">Action</th>
+                </tr>
+              </thead>
+              <tbody id="apps-table-body">
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span class="table-count" id="apps-count">Showing 0 applications</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-publications">
+        
+
+        <div class="panel">
+          <div class="panel-header panel-header-wrap">
+            <div>
+              <p class="panel-kicker">Content library</p>
+              <h2 class="panel-title">Publications</h2>
+            </div>
+            <div class="panel-controls">
+              <label class="filter-field">
+                <span class="filter-label">Category</span>
+                <select id="pub-category-filter" class="filter-select">
+                  <option value="all">All categories</option>
+                  <option value="Post">Post</option>
+                  <option value="Announcement">Announcement</option>
+                  <option value="Course">Course</option>
+                  <option value="Training">Training</option>
+                  <option value="Event">Event</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Organization</th>
+                  <th>Category</th>
+                  <th>Published At</th>
+                  <th>Visibility</th>
+                  <th class="th-actions">Action</th>
+                </tr>
+              </thead>
+              <tbody id="pubs-table-body">
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span class="table-count" id="pubs-count">Showing 0 publications</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-moderation">
+        
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">Safety &amp; trust</p>
+              <h2 class="panel-title">Content Moderation</h2>
+            </div>
+          </div>
+
+          <div class="empty-state">
+            <div class="empty-state-icon" aria-hidden="true">
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3L20 6V11C20 15.4 16.8 19.5 12 21C7.2 19.5 4 15.4 4 11V6L12 3Z" stroke="#4970BB" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M9 12L11 14L15 10" stroke="#13274C" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <p class="empty-state-kicker">No report queue available</p>
+            <h3 class="empty-state-title">User report queues are not yet implemented</h3>
+            <p class="empty-state-text">
+              The backend does not currently expose endpoints for user-submitted content reports. Once reporting is implemented, this page will display a review queue with report details, reporter context, and moderation actions.
+            </p>
+            <div class="empty-state-details">
+              <div class="empty-state-detail">
+                <span class="empty-detail-dot"></span>
+                <span><strong>Planned:</strong> Report list with content preview and reason</span>
+              </div>
+              <div class="empty-state-detail">
+                <span class="empty-detail-dot"></span>
+                <span><strong>Planned:</strong> Admin actions (dismiss, hide, escalate)</span>
+              </div>
+              <div class="empty-state-detail">
+                <span class="empty-detail-dot"></span>
+                <span><strong>Planned:</strong> Audit trail for moderation decisions</span>
+              </div>
+            </div>
+            <p class="empty-state-footnote">This is an intentional empty state — no fake report numbers are displayed.</p>
+          </div>
+        </div>
+      </section>
+
+      <!--  ADMIN PROFILE  -->
+      <section class="page" id="page-profile">
+       
+
+        <div class="profile-layout">
+          <div class="panel profile-card">
+            <div class="profile-card-header">
+              <div class="profile-avatar" aria-hidden="true">
+                <span>NA</span>
+              </div>
+              <div class="profile-card-heading">
+                <p class="panel-kicker">Administrator account</p>
+                <h2 class="profile-name">Nadina Admin</h2>
+                <p class="profile-email">admin@nadina.platform</p>
+              </div>
+              <div class="profile-status-pill">
+                <span class="status-dot status-dot-active"></span>
+                <span>Session active</span>
+              </div>
+            </div>
+
+            <div class="profile-divider"></div>
+
+            <div class="profile-info-grid">
+              <div class="profile-info-item">
+                <span class="profile-info-label">Full name</span>
+                <span class="profile-info-value">Nadina Admin</span>
+              </div>
+              <div class="profile-info-item">
+                <span class="profile-info-label">Email address</span>
+                <span class="profile-info-value">admin@nadina.platform</span>
+              </div>
+              <div class="profile-info-item">
+                <span class="profile-info-label">Role</span>
+                <span class="profile-info-value"><span class="role-badge">Super Administrator</span></span>
+              </div>
+              <div class="profile-info-item">
+                <span class="profile-info-label">Department</span>
+                <span class="profile-info-value">Platform Operations</span>
+              </div>
+              <div class="profile-info-item">
+                <span class="profile-info-label">Session status</span>
+                <span class="profile-info-value"><span class="status-inline status-inline-active"><span class="status-dot status-dot-active"></span>Active</span></span>
+              </div>
+              <div class="profile-info-item">
+                <span class="profile-info-label">Last sign-in</span>
+                <span class="profile-info-value" id="profile-last-signin">—</span>
+              </div>
+            </div>
+
+            <div class="profile-divider"></div>
+
+            <div class="profile-actions">
+              <div class="profile-actions-note">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px; flex-shrink:0;"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7V12L15 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <span>Password changes are managed through your identity provider. Contact your system administrator if you need assistance.</span>
+              </div>
+              <button class="btn btn-danger" id="btn-logout-profile">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 21H5C3.89543 21 3 20.1046 3 19V5C3 3.89543 3.89543 3 5 3H9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M16 17L21 12L16 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12H9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <span>Logout</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel profile-side-card">
+            <div class="panel-header">
+              <div>
+                <p class="panel-kicker">Access scope</p>
+                <h2 class="panel-title">Permissions</h2>
+              </div>
+            </div>
+            <ul class="permissions-list">
+              <li class="permission-item">
+                <span class="permission-icon permission-icon-ok" aria-hidden="true">&#10003;</span>
+                <span class="permission-text">Review and decide organization applications</span>
+              </li>
+              <li class="permission-item">
+                <span class="permission-icon permission-icon-ok" aria-hidden="true">&#10003;</span>
+                <span class="permission-text">View registered organizations and details</span>
+              </li>
+              <li class="permission-item">
+                <span class="permission-icon permission-icon-ok" aria-hidden="true">&#10003;</span>
+                <span class="permission-text">Manage publication visibility</span>
+              </li>
+              <li class="permission-item">
+                <span class="permission-icon permission-icon-ok" aria-hidden="true">&#10003;</span>
+                <span class="permission-text">Access moderation tools (when available)</span>
+              </li>
+              <li class="permission-item">
+                <span class="permission-icon permission-icon-ok" aria-hidden="true">&#10003;</span>
+                <span class="permission-text">View platform overview and statistics</span>
+              </li>
+            </ul>
+            <div class="profile-side-note">
+              <p class="profile-side-note-label">Account type</p>
+              <p class="profile-side-note-text">This is a platform-level administrator account. Permissions are assigned by the NADINA system and cannot be modified from this panel.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 NADINA Platform. Admin Panel Prototype.</p>
+      <p class="app-footer-meta">Built with HTML, CSS &amp; TypeScript</p>
+    </footer>
+  </div>
+
+  <!-- Mobile sidebar overlay -->
+  <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+  <!--  REVIEW APPLICATION MODAL  -->
+  <div class="modal-overlay" id="review-modal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
+      <div class="modal-header">
+        <div>
+          <p class="panel-kicker">Application review</p>
+          <h2 class="modal-title" id="review-modal-title">Application Details</h2>
+        </div>
+        <button class="modal-close" id="review-modal-close" aria-label="Close dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="review-modal-body">
+      </div>
+      <div class="modal-footer" id="review-modal-footer">
+      </div>
+    </div>
+  </div>
+
+  <!--  CONFIRMATION MODAL  -->
+  <div class="modal-overlay" id="confirm-modal" aria-hidden="true">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+      <div class="modal-header">
+        <div>
+          <p class="panel-kicker" id="confirm-modal-kicker">Confirmation</p>
+          <h2 class="modal-title" id="confirm-modal-title">Confirm action</h2>
+        </div>
+        <button class="modal-close" id="confirm-modal-close" aria-label="Close dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-message" id="confirm-modal-message"></p>
+        <div class="confirm-reason-wrap" id="confirm-reason-wrap">
+          <label class="form-label" for="confirm-reason">Rejection reason <span class="required-mark">*</span></label>
+          <textarea id="confirm-reason" class="form-textarea" rows="4" placeholder="Explain why this application is being rejected. This reason will be recorded."></textarea>
+          <p class="form-error" id="confirm-reason-error" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="confirm-cancel-btn">Cancel</button>
+        <button class="btn btn-primary" id="confirm-ok-btn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ORGANIZATION DETAILS MODAL ==================== -->
+  <div class="modal-overlay" id="org-modal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="org-modal-title">
+      <div class="modal-header">
+        <div>
+          <p class="panel-kicker">Organization</p>
+          <h2 class="modal-title" id="org-modal-title">Organization Details</h2>
+        </div>
+        <button class="modal-close" id="org-modal-close" aria-label="Close dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="org-modal-body">
+        <!-- populated by JS -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="org-modal-close-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="dist/app.js"></script>
+</body>
+</html>
