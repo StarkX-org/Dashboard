@@ -30,6 +30,7 @@ async function adminApi(path, method = 'GET', body) {
     return response.json();
 }
 function connectAdminApi() {
+    if (apiAvailable() && window.confirm('Disconnect the current API session and clear loaded data?')) { disconnectAdminApi(); return; }
     const base = window.prompt('Backend API base URL (without /api/v1):', apiBase || 'http://localhost:5080');
     if (!base) return;
     const token = window.prompt('Paste your admin OIDC access token. It is stored for this browser tab session only:', apiToken);
@@ -334,7 +335,7 @@ function openOrgModal(orgId) {
       </div>
     </div>
     <div class="detail-note">
-      <strong>Note:</strong> This profile is shown from prototype data. In production, these details will be loaded from the organization record via the backend API.
+      <strong>Note:</strong> The current API contract returns organization name, type, description, review status, and timestamps only. Contact and website fields are not provided by the backend yet.
     </div>
   `;
     openModal('org-modal');
@@ -554,7 +555,7 @@ function renderPublications() {
     const items = getFilteredPublications();
     countEl.textContent = `Showing ${items.length} publication${items.length === 1 ? '' : 's'}`;
     if (items.length === 0) {
-        tbody.innerHTML = emptyRow(6, 'No publications found', 'There are no publications in this category yet.');
+        tbody.innerHTML = emptyRow(6, 'Publication list API unavailable', 'The backend currently has no admin endpoint to list publications. Add an admin publication list endpoint to enable this table.');
         return;
     }
     tbody.innerHTML = items
