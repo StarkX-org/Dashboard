@@ -17,7 +17,7 @@ let apiError = '';
 const apiAvailable = () => Boolean(apiBase && apiToken);
 async function adminApi(path, method = 'GET', body) {
     if (!apiAvailable()) throw new Error('Connect the admin API and provide an administrator access token first.');
-    const response = await fetch(`${apiBase.replace(/\\/+$/, '')}/api/v1${path}`, {
+    const response = await fetch(`${apiBase.replace(/\/+$/, '')}/api/v1${path}`, {
         method, headers: { Accept: 'application/json, application/problem+json', Authorization: `Bearer ${apiToken}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
         body: body === undefined ? undefined : JSON.stringify(body)
     });
@@ -34,7 +34,7 @@ function connectAdminApi() {
     if (!base) return;
     const token = window.prompt('Paste your admin OIDC access token. It is stored for this browser tab session only:', apiToken);
     if (!token) return;
-    apiBase = base.trim().replace(/\\/+$/, '');
+    apiBase = base.trim().replace(/\/+$/, '');
     apiToken = token.trim();
     sessionStorage.setItem(API_BASE_KEY, apiBase); sessionStorage.setItem(API_TOKEN_KEY, apiToken);
     loadAdminData();
