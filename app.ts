@@ -51,6 +51,95 @@ interface Publication {
 const organizations: Organization[] = [];
 const applications: Application[] = [];
 const publications: Publication[] = [];
+
+/* ---------- Admin API connection ---------- */
+const API_BASE_KEY = 'nadina-admin-api-base';
+const API_TOKEN_KEY = 'nadina-admin-access-token';
+let apiBase = sessionStorage.getItem(API_BASE_KEY) || '';
+let apiToken = sessionStorage.getItem(API_TOKEN_KEY) || '';
+let apiConnected = false;
+let apiLoading = false;
+let apiError = '';
+const apiAvailable = () => Boolean(apiBase && apiToken);
+type ApiManagedOrganization = {
+  id: string; kind: 'company' | 'team'; name: string; description: string | null;
+  status: 'pending' | 'approved' | 'rejected'; createdAt: string;
+  reviewedAt?: string | null; rejectionReason?: string | null;
+};
+async function adminApi<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  if (!apiAvailable()) throw new Error('Connect the admin API and provide an administrator access token first.');
+  const response = await fetch(`${apiBase.replace(/\/+$/, '')}/api/v1${path}`, {
+    method,
+    headers: { Accept: 'application/json, application/problem+json', Authorization: `Bearer ${apiToken}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  if (!response.ok) {
+    let message = `API request failed (${response.status})`;
+    try { const problem = await response.json(); message = problem.detail || problem.title || message; } catch {}
+    throw new Error(message);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+function connectAdminApi(): void {
+  if (apiAvailable() && window.confirm('Disconnect the current API session and clear loaded data?')) { disconnectAdminApi(); return; }
+  const base = window.prompt('Backend API base URL (without /api/v1):', apiBase || 'http://localhost:5080');
+  if (!base) return;
+  const token = window.prompt('Paste your admin OIDC access token. It is stored for this browser tab session only:', apiToken);
+  if (!token) return;
+  apiBase = base.trim().replace(/\/+$/, '');
+  apiToken = token.trim();
+  sessionStorage.setItem(API_BASE_KEY, apiBase);
+  sessionStorage.setItem(API_TOKEN_KEY, apiToken);
+  loadAdminData();
+}
+function disconnectAdminApi(): void {
+  apiBase = ''; apiToken = ''; apiConnected = false;
+  sessionStorage.removeItem(API_BASE_KEY); sessionStorage.removeItem(API_TOKEN_KEY);
+  organizations.splice(0); applications.splice(0); publications.splice(0);
+  renderAll();
+  showToast('info', 'API disconnected', 'Dashboard data cleared from this session.');
+}
+function toApplication(item: ApiManagedOrganization): Application {
+  return { id: item.id, organizationName: item.name, type: item.kind === 'team' ? 'Team' : 'Company',
+    appliedDate: (item.createdAt || '').slice(0, 10), status: item.status, email: '—', phone: '—',
+    location: '—', website: '—', description: item.description || 'No description provided',
+    contactPerson: '—', rejectionReason: item.rejectionReason || undefined };
+}
+async function loadAdminData(): Promise<void> {
+  if (!apiAvailable()) { showToast('info', 'Connect the API', 'Use Connect API to load live admin data.'); return; }
+  if (apiLoading) return;
+  apiLoading = true; apiError = '';
+  try {
+    const records: ApiManagedOrganization[] = [];
+    for (const status of ['pending', 'approved', 'rejected'] as const) {
+      let cursor: string | null = null;
+      do {
+        const query = new URLSearchParams({ status, limit: '50' });
+        if (cursor) query.set('cursor', cursor);
+        const page = await adminApi<{ items: ApiManagedOrganization[]; nextCursor: string | null }>(`/admin/organizations?${query.toString()}`);
+        records.push(...page.items);
+        cursor = page.nextCursor;
+      } while (cursor);
+    }
+    applications.splice(0, applications.length, ...records.map(toApplication));
+    organizations.splice(0, organizations.length, ...records.filter(x => x.status === 'approved').map(x => ({
+      id: x.id, name: x.name, type: x.kind === 'team' ? 'Team' as OrgType : 'Company' as OrgType,
+      description: x.description || '', status: 'Active' as OrgStatus, email: '—', phone: '—',
+      location: '—', website: '—', registeredAt: (x.createdAt || '').slice(0, 10)
+    })));
+    publications.splice(0);
+    apiConnected = true;
+    renderAll();
+    showToast('success', 'API connected', `Loaded ${records.length} organization applications.`);
+  } catch (error) {
+    apiConnected = false;
+    apiError = error instanceof Error ? error.message : 'Unknown API error';
+    renderAll();
+    showToast('error', 'API connection failed', apiError);
+  } finally { apiLoading = false; }
+}
+
 /* ---------- State ---------- */
 
 let currentPage: PageName = 'dashboard';
