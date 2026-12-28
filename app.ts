@@ -347,7 +347,7 @@ function openOrgModal(orgId: string): void {
       </div>
     </div>
     <div class="detail-note">
-      <strong>Note:</strong> This profile is shown from prototype data. In production, these details will be loaded from the organization record via the backend API.
+      <strong>Note:</strong> The current API contract returns organization name, type, description, review status, and timestamps only. Contact and website fields are not provided by the backend yet.
     </div>
   `;
 
