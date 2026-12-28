@@ -46,7 +46,7 @@ interface Publication {
   visibility: PubVisibility;
 }
 
-/* ---------- Mock Data (prototype) ---------- */
+/* ---------- Data ---------- */
 
 const organizations: Organization[] = [];
 const applications: Application[] = [];
@@ -225,66 +225,22 @@ function setupMobileSidebar(): void {
 /* ---------- Dashboard ---------- */
 
 function renderDashboard(): void {
-  // Stats
   const pendingApps = countByStatus('pending');
-
-  getEl<HTMLElement>('stat-total-orgs').textContent = '—';
-  getEl<HTMLElement>('stat-pending-apps').textContent = '—';
-  getEl<HTMLElement>('stat-approved-orgs').textContent = '—';
-  getEl<HTMLElement>('stat-rejected-apps').textContent = '—';
+  getEl<HTMLElement>('stat-total-orgs').textContent = apiConnected ? String(organizations.length) : '—';
+  getEl<HTMLElement>('stat-pending-apps').textContent = apiConnected ? String(pendingApps) : '—';
+  getEl<HTMLElement>('stat-approved-orgs').textContent = apiConnected ? String(countByStatus('approved')) : '—';
+  getEl<HTMLElement>('stat-rejected-apps').textContent = apiConnected ? String(countByStatus('rejected')) : '—';
   getEl<HTMLElement>('stat-total-pubs').textContent = '—';
   getEl<HTMLElement>('stat-published-pubs').textContent = '—';
-
-  // Sidebar badge
   const badge = getEl<HTMLElement>('sidebar-pending-badge');
-  badge.textContent = '—';
+  badge.textContent = apiConnected ? String(pendingApps) : '—';
   badge.classList.toggle('is-empty', pendingApps === 0);
-
-  // Pending count note on applications page
-  const appsPendingCount = getEl<HTMLElement>('apps-pending-count');
-  appsPendingCount.textContent = `${displayCount(pendingApps)} pending`;
-
-  // Applications overview (latest 5)
+  getEl<HTMLElement>('apps-pending-count').textContent = apiConnected ? `${pendingApps} pending` : 'Connect API to load review queue';
   const appsBody = getEl<HTMLTableSectionElement>('dashboard-apps-body');
-  const recentApps = [...applications]
-    .sort((a, b) => b.appliedDate.localeCompare(a.appliedDate))
-    .slice(0, 5);
-
-  if (recentApps.length === 0) {
-    appsBody.innerHTML = emptyRow(4, 'No data yet', '');
-  } else {
-    appsBody.innerHTML = recentApps
-      .map((app) => `
-        <tr>
-          <td class="td-primary">${escapeHtml(app.organizationName)}</td>
-          <td>${orgTypeBadge(app.type)}</td>
-          <td class="td-muted">${formatDate(app.appliedDate)}</td>
-          <td>${statusBadge(app.status)}</td>
-        </tr>
-      `)
-      .join('');
-  }
-
-  // Recent publications (latest 5)
+  const recentApps = [...applications].sort((a,b) => b.appliedDate.localeCompare(a.appliedDate)).slice(0,5);
+  appsBody.innerHTML = recentApps.length ? recentApps.map(app => `<tr><td class="td-primary">${escapeHtml(app.organizationName)}</td><td>${orgTypeBadge(app.type)}</td><td class="td-muted">${formatDate(app.appliedDate)}</td><td>${statusBadge(app.status)}</td></tr>`).join('') : emptyRow(4, apiConnected ? 'No applications found' : 'Connect API to load data', apiError);
   const pubsBody = getEl<HTMLTableSectionElement>('dashboard-pubs-body');
-  const recentPubs = [...publications]
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .slice(0, 5);
-
-  if (recentPubs.length === 0) {
-    pubsBody.innerHTML = emptyRow(4, 'No data yet', '');
-  } else {
-    pubsBody.innerHTML = recentPubs
-      .map((pub) => `
-        <tr>
-          <td class="td-primary">${escapeHtml(pub.title)}</td>
-          <td class="td-muted">${escapeHtml(pub.organization)}</td>
-          <td>${escapeHtml(pub.category)}</td>
-          <td>${visibilityBadge(pub.visibility)}</td>
-        </tr>
-      `)
-      .join('');
-  }
+  pubsBody.innerHTML = emptyRow(4, 'Publication list API unavailable', 'Backend currently supports moderation by publication ID, but not listing all publications.');
 }
 
 function emptyRow(colspan: number, title: string, text: string): string {
@@ -570,48 +526,29 @@ function openReviewModal(appId: string): void {
   openModal('review-modal');
 }
 
-function handleApprove(appId: string): void {
-  const app = applications.find((a) => a.id === appId);
-  if (!app) return;
-
-  openConfirmDialog({
-    kicker: 'Approve application',
-    title: 'Approve this organization?',
-    message: `You are about to approve <strong>${escapeHtml(app.organizationName)}</strong>. This will mark the application as approved and allow the organization to proceed as an approved member of the platform.`,
-    okLabel: 'Approve application',
-    okClass: 'btn-primary',
-    requireReason: false,
-    onConfirm: () => {
-      app.status = 'approved';
-      app.rejectionReason = undefined;
-      closeModal('review-modal');
-      renderAll();
-      showToast('success', 'Application approved', `${app.organizationName} has been approved successfully.`);
-    }
-  });
+async function handleApprove(appId: string): Promise<void> {
+  const app = applications.find(a => a.id === appId); if (!app) return;
+  openConfirmDialog({ kicker: 'Approve application', title: 'Approve this organization?',
+    message: `You are about to approve <strong>${escapeHtml(app.organizationName)}</strong>. This decision will be saved to the backend.`,
+    okLabel: 'Approve application', okClass: 'btn-primary', requireReason: false,
+    onConfirm: async () => {
+      try { await adminApi<ApiManagedOrganization>(`/admin/organizations/${encodeURIComponent(app.id)}/decision`, 'PUT', { status: 'approved' });
+        closeModal('review-modal'); await loadAdminData(); showToast('success','Application approved',`${app.organizationName} has been approved.`);
+      } catch (e) { showToast('error','Approval failed',e instanceof Error ? e.message : 'Request failed'); }
+    } });
 }
 
 function handleReject(appId: string): void {
-  const app = applications.find((a) => a.id === appId);
-  if (!app) return;
-
-  openConfirmDialog({
-    kicker: 'Reject application',
-    title: 'Reject this application?',
-    message: `You are about to reject <strong>${escapeHtml(app.organizationName)}</strong>. Please provide a clear reason for the rejection. This reason will be recorded.`,
-    okLabel: 'Reject application',
-    okClass: 'btn-danger',
-    requireReason: true,
-    reasonLabel: 'Rejection reason',
-    reasonPlaceholder: 'Explain why this application is being rejected. This reason will be recorded.',
-    onConfirm: (reason) => {
-      app.status = 'rejected';
-      app.rejectionReason = reason || '';
-      closeModal('review-modal');
-      renderAll();
-      showToast('success', 'Application rejected', `${app.organizationName} has been rejected.`);
-    }
-  });
+  const app = applications.find(a => a.id === appId); if (!app) return;
+  openConfirmDialog({ kicker: 'Reject application', title: 'Reject this application?',
+    message: `You are about to reject <strong>${escapeHtml(app.organizationName)}</strong>. Provide a reason; it will be recorded.`,
+    okLabel: 'Reject application', okClass: 'btn-danger', requireReason: true,
+    reasonLabel: 'Rejection reason', reasonPlaceholder: 'Explain the reason (at least 10 characters).',
+    onConfirm: async reason => {
+      try { await adminApi<ApiManagedOrganization>(`/admin/organizations/${encodeURIComponent(app.id)}/decision`, 'PUT', { status: 'rejected', reason });
+        closeModal('review-modal'); await loadAdminData(); showToast('success','Application rejected',`${app.organizationName} has been rejected.`);
+      } catch (e) { showToast('error','Rejection failed',e instanceof Error ? e.message : 'Request failed'); }
+    } });
 }
 
 function setupApplications(): void {
@@ -936,6 +873,10 @@ function setupLogout(): void {
 /* ---------- Top bar date & profile ---------- */
 
 function setupTopbar(): void {
+  const connectBtn = document.getElementById('btn-connect-api');
+  connectBtn?.addEventListener('click', connectAdminApi);
+  const refreshBtn = document.getElementById('btn-refresh-api');
+  refreshBtn?.addEventListener('click', loadAdminData);
   const dateEl = getEl<HTMLElement>('topbar-date');
   const now = new Date();
   dateEl.textContent = now.toLocaleDateString('en-US', {
