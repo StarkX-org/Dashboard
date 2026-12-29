@@ -61,6 +61,10 @@ let apiConnected = false;
 let apiLoading = false;
 let apiError = '';
 const apiAvailable = () => Boolean(apiBase && apiToken);
+type ApiAdminPublication = {
+  id: string; organizationId: string; organizationName: string; category: PubCategory | string;
+  title: string; body: string; externalUrl: string | null; visibility: 'published' | 'hidden'; publishedAt: string;
+};
 type ApiManagedOrganization = {
   id: string; kind: 'company' | 'team'; name: string; description: string | null;
   status: 'pending' | 'approved' | 'rejected'; createdAt: string;
@@ -122,16 +126,25 @@ async function loadAdminData(): Promise<void> {
         cursor = page.nextCursor;
       } while (cursor);
     }
+    const publicationRecords: ApiAdminPublication[] = [];
+    let publicationCursor: string | null = null;
+    do {
+      const query = new URLSearchParams({ limit: '50' });
+      if (publicationCursor) query.set('cursor', publicationCursor);
+      const page = await adminApi<{ items: ApiAdminPublication[]; nextCursor: string | null }>(`/admin/publications?${query.toString()}`);
+      publicationRecords.push(...page.items);
+      publicationCursor = page.nextCursor;
+    } while (publicationCursor);
     applications.splice(0, applications.length, ...records.map(toApplication));
     organizations.splice(0, organizations.length, ...records.filter(x => x.status === 'approved').map(x => ({
       id: x.id, name: x.name, type: x.kind === 'team' ? 'Team' as OrgType : 'Company' as OrgType,
       description: x.description || '', status: 'Active' as OrgStatus, email: '—', phone: '—',
       location: '—', website: '—', registeredAt: (x.createdAt || '').slice(0, 10)
     })));
-    publications.splice(0);
+    publications.splice(0, publications.length, ...publicationRecords.map(item => ({\n      id: item.id, title: item.title, organization: item.organizationName,\n      category: capitalize(item.category) as PubCategory, publishedAt: item.publishedAt.slice(0, 10),\n      visibility: item.visibility === 'hidden' ? 'Hidden' as PubVisibility : 'Published' as PubVisibility\n    })));
     apiConnected = true;
     renderAll();
-    showToast('success', 'API connected', `Loaded ${records.length} organization applications.`);
+    showToast('success', 'API connected', `Loaded ${records.length} organization applications and ${publicationRecords.length} publications.`);
   } catch (error) {
     apiConnected = false;
     apiError = error instanceof Error ? error.message : 'Unknown API error';
@@ -329,7 +342,7 @@ function renderDashboard(): void {
   const recentApps = [...applications].sort((a,b) => b.appliedDate.localeCompare(a.appliedDate)).slice(0,5);
   appsBody.innerHTML = recentApps.length ? recentApps.map(app => `<tr><td class="td-primary">${escapeHtml(app.organizationName)}</td><td>${orgTypeBadge(app.type)}</td><td class="td-muted">${formatDate(app.appliedDate)}</td><td>${statusBadge(app.status)}</td></tr>`).join('') : emptyRow(4, apiConnected ? 'No applications found' : 'Connect API to load data', apiError);
   const pubsBody = getEl<HTMLTableSectionElement>('dashboard-pubs-body');
-  pubsBody.innerHTML = emptyRow(4, 'Publication list API unavailable', 'Backend currently supports moderation by publication ID, but not listing all publications.');
+  const recentPubs = [...publications].sort((a,b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0,5);\n  pubsBody.innerHTML = recentPubs.length ? recentPubs.map(pub => `<tr><td class=\"td-primary\">${escapeHtml(pub.title)}</td><td>${escapeHtml(pub.organization)}</td><td>${escapeHtml(pub.category)}</td><td>${visibilityBadge(pub.visibility)}</td></tr>`).join('') : emptyRow(4, apiConnected ? 'No publications found' : 'Connect API to load data', apiError);
 }
 
 function emptyRow(colspan: number, title: string, text: string): string {
