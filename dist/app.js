@@ -844,6 +844,8 @@ function init() {
     setupPublications();
     setupLogout();
     renderAll();
+    if (apiAvailable())
+        void loadAdminData();
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
