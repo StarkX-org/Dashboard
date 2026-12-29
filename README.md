@@ -36,6 +36,12 @@ npx tsc -p tsconfig.json
 
 Then serve the repository root as static files. TypeScript compiles `app.ts` to `dist/app.js`, which is loaded by `index.html`.
 
+## Current pilot status
+
+The admin organization review workflow is merged into `main`. On a browser tab with an existing API session, the dashboard automatically reloads its live queue on startup. Signing out clears the stored API base URL and access token for that tab; reconnecting requires a fresh administrator token.
+
+The remaining production dependencies are outside this static dashboard: select and configure the OIDC provider/admin provisioning, add an admin publication-list endpoint, and define the moderation/reporting API. Do not use this UI with fake publication or moderation data. Before pilot release, verify the configured backend, CORS, admin role authorization, token expiry, and approve/reject behavior in a live browser session.
+
 ## Files
 
 - `index.html` — dashboard layout and modal markup
