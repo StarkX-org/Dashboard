@@ -141,7 +141,11 @@ async function loadAdminData(): Promise<void> {
       description: x.description || '', status: 'Active' as OrgStatus, email: '—', phone: '—',
       location: '—', website: '—', registeredAt: (x.createdAt || '').slice(0, 10)
     })));
-    publications.splice(0, publications.length, ...publicationRecords.map(item => ({\n      id: item.id, title: item.title, organization: item.organizationName,\n      category: capitalize(item.category) as PubCategory, publishedAt: item.publishedAt.slice(0, 10),\n      visibility: item.visibility === 'hidden' ? 'Hidden' as PubVisibility : 'Published' as PubVisibility\n    })));
+    publications.splice(0, publications.length, ...publicationRecords.map(item => ({
+      id: item.id, title: item.title, organization: item.organizationName,
+      category: capitalize(item.category) as PubCategory, publishedAt: item.publishedAt.slice(0, 10),
+      visibility: item.visibility === 'hidden' ? 'Hidden' as PubVisibility : 'Published' as PubVisibility
+    })));
     apiConnected = true;
     renderAll();
     showToast('success', 'API connected', `Loaded ${records.length} organization applications and ${publicationRecords.length} publications.`);
@@ -717,14 +721,20 @@ function handleHidePublication(pubId: string): void {
   openConfirmDialog({
     kicker: 'Hide publication',
     title: 'Hide this publication?',
-    message: `You are about to hide <strong>${escapeHtml(pub.title)}</strong> by ${escapeHtml(pub.organization)}. This will remove it from public visibility. This action can be reviewed by an administrator later.`,
+    message: `You are about to hide <strong>${escapeHtml(pub.title)}</strong> by ${escapeHtml(pub.organization)}. This will remove it from public visibility.`,
     okLabel: 'Hide publication',
     okClass: 'btn-danger',
     requireReason: false,
     onConfirm: () => {
-      pub.visibility = 'Hidden';
-      renderAll();
-      showToast('success', 'Publication hidden', `"${pub.title}" is now hidden.`);
+      void (async () => {
+        try {
+          await adminApi<void>(`/admin/posts/${encodeURIComponent(pub.id)}/visibility`, 'PUT', { visibility: 'hidden' });
+          await loadAdminData();
+          showToast('success', 'Publication hidden', `"${pub.title}" is now hidden on the server.`);
+        } catch (error) {
+          showToast('error', 'Could not hide publication', error instanceof Error ? error.message : 'Unknown API error');
+        }
+      })();
     }
   });
 }
