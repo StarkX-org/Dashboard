@@ -33,7 +33,7 @@ function connectAdminApi() {
     if (apiAvailable() && window.confirm('Disconnect the current API session and clear loaded data?')) { disconnectAdminApi(); return; }
     const base = window.prompt('Backend API base URL (without /api/v1):', apiBase || 'http://localhost:5080');
     if (!base) return;
-    const token = window.prompt('Paste your admin OIDC access token. It is stored for this browser tab session only:', apiToken);
+    const token = window.prompt('Paste your admin OIDC access token. It is stored for this browser tab session only:', '');
     if (!token) return;
     apiBase = base.trim().replace(/\/+$/, '');
     apiToken = token.trim();
