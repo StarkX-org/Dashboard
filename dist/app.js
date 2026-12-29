@@ -3,220 +3,82 @@
    NADINA Admin Dashboard - Prototype Logic
    Pure TypeScript (no frameworks)
    ============================================ */
-/* ---------- Mock Data (prototype) ---------- */
-const organizations = [
-    {
-        id: 'org-1',
-        name: 'Atlas Learning Hub',
-        type: 'Company',
-        description: 'Professional training provider focused on digital skills and career acceleration.',
-        status: 'Active',
-        email: 'contact@atlaslearning.co',
-        phone: '+213 555 010 101',
-        location: 'Algiers, Algeria',
-        website: 'https://atlaslearning.example.com',
-        registeredAt: '2025-11-02'
-    },
-    {
-        id: 'org-2',
-        name: 'NovaTech Collective',
-        type: 'Team',
-        description: 'A community team building open tech workshops and mentorship programs.',
-        status: 'Active',
-        email: 'hello@novatech.team',
-        phone: '+213 555 010 202',
-        location: 'Oran, Algeria',
-        website: 'https://novatech.example.com',
-        registeredAt: '2025-12-15'
-    },
-    {
-        id: 'org-3',
-        name: 'Sahara Skills Academy',
-        type: 'Company',
-        description: 'Vocational and professional courses tailored for regional industries.',
-        status: 'Active',
-        email: 'info@saharaskills.com',
-        phone: '+213 555 010 303',
-        location: 'Ouargla, Algeria',
-        website: 'https://saharaskills.example.com',
-        registeredAt: '2026-01-08'
-    },
-    {
-        id: 'org-4',
-        name: 'Cedar Community',
-        type: 'Team',
-        description: 'Youth-led initiative organizing local events and awareness campaigns.',
-        status: 'Inactive',
-        email: 'team@cedarcommunity.org',
-        phone: '+213 555 010 404',
-        location: 'Constantine, Algeria',
-        website: 'https://cedarcommunity.example.com',
-        registeredAt: '2025-09-20'
-    },
-    {
-        id: 'org-5',
-        name: 'BrightPath Consulting',
-        type: 'Company',
-        description: 'Consulting firm offering leadership training and organizational development.',
-        status: 'Active',
-        email: 'contact@brightpath.co',
-        phone: '+213 555 010 505',
-        location: 'Algiers, Algeria',
-        website: 'https://brightpath.example.com',
-        registeredAt: '2026-02-11'
-    },
-    {
-        id: 'org-6',
-        name: 'Makers Union',
-        type: 'Team',
-        description: 'A collaborative maker space team hosting workshops and demo days.',
-        status: 'Active',
-        email: 'hello@makersunion.org',
-        phone: '+213 555 010 606',
-        location: 'Setif, Algeria',
-        website: 'https://makersunion.example.com',
-        registeredAt: '2026-03-05'
+/* ---------- Live API data ---------- */
+const organizations = [];
+const applications = [];
+const publications = [];
+const API_BASE_KEY = 'nadina-admin-api-base';
+const API_TOKEN_KEY = 'nadina-admin-access-token';
+let apiBase = sessionStorage.getItem(API_BASE_KEY) || '';
+let apiToken = sessionStorage.getItem(API_TOKEN_KEY) || '';
+let apiConnected = false;
+let apiLoading = false;
+let apiError = '';
+const apiAvailable = () => Boolean(apiBase && apiToken);
+async function adminApi(path, method = 'GET', body) {
+    if (!apiAvailable()) throw new Error('Connect the admin API and provide an administrator access token first.');
+    const response = await fetch(`${apiBase.replace(/\/+$/, '')}/api/v1${path}`, {
+        method, headers: { Accept: 'application/json, application/problem+json', Authorization: `Bearer ${apiToken}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        body: body === undefined ? undefined : JSON.stringify(body)
+    });
+    if (!response.ok) {
+        let message = `API request failed (${response.status})`;
+        try { const problem = await response.json(); message = problem.detail || problem.title || message; } catch { }
+        throw new Error(message);
     }
-];
-const applications = [
-    {
-        id: 'app-1',
-        organizationName: 'Aurum Digital School',
-        type: 'Company',
-        appliedDate: '2026-03-28',
-        status: 'pending',
-        email: 'apply@aurumdigital.com',
-        phone: '+213 555 020 111',
-        location: 'Algiers, Algeria',
-        website: 'https://aurumdigital.example.com',
-        description: 'An online-first school offering certified digital marketing and UX design courses for beginners and professionals.',
-        contactPerson: 'Yasmine Belkadi'
-    },
-    {
-        id: 'app-2',
-        organizationName: 'GreenFuture Volunteers',
-        type: 'Team',
-        appliedDate: '2026-03-26',
-        status: 'pending',
-        email: 'team@greenfuture.org',
-        phone: '+213 555 020 222',
-        location: 'Annaba, Algeria',
-        website: 'https://greenfuture.example.com',
-        description: 'Volunteer team coordinating environmental awareness events and training sessions for youth.',
-        contactPerson: 'Rami Khelifi'
-    },
-    {
-        id: 'app-3',
-        organizationName: 'Orion Tech Institute',
-        type: 'Company',
-        appliedDate: '2026-03-20',
-        status: 'approved',
-        email: 'admin@oriontech.edu',
-        phone: '+213 555 020 333',
-        location: 'Blida, Algeria',
-        website: 'https://oriontech.example.com',
-        description: 'Technology institute delivering bootcamps in software development and data fundamentals.',
-        contactPerson: 'Imene Saadi'
-    },
-    {
-        id: 'app-4',
-        organizationName: 'Horizon Events Crew',
-        type: 'Team',
-        appliedDate: '2026-03-18',
-        status: 'rejected',
-        email: 'crew@horizonevents.com',
-        phone: '+213 555 020 444',
-        location: 'Tlemcen, Algeria',
-        website: 'https://horizonevents.example.com',
-        description: 'Event organization team focused on student networking meetups and workshops.',
-        contactPerson: 'Sofiane Amrani',
-        rejectionReason: 'Insufficient documentation provided. Please resubmit with a valid organization registration certificate and a clear description of planned activities.'
-    },
-    {
-        id: 'app-5',
-        organizationName: 'Medina Career Center',
-        type: 'Company',
-        appliedDate: '2026-03-30',
-        status: 'pending',
-        email: 'hello@medinacareer.com',
-        phone: '+213 555 020 555',
-        location: 'Constantine, Algeria',
-        website: 'https://medinacareer.example.com',
-        description: 'Career development center providing coaching, training, and employer-led workshops.',
-        contactPerson: 'Nour El Houda Rahmani'
-    },
-    {
-        id: 'app-6',
-        organizationName: 'Youth Builders Network',
-        type: 'Team',
-        appliedDate: '2026-03-12',
-        status: 'approved',
-        email: 'contact@youthbuilders.org',
-        phone: '+213 555 020 666',
-        location: 'Bejaia, Algeria',
-        website: 'https://youthbuilders.example.com',
-        description: 'A network of young professionals organizing practical skill-building sessions and community events.',
-        contactPerson: 'Amine Bensalem'
-    }
-];
-const publications = [
-    {
-        id: 'pub-1',
-        title: 'Launching Our 2026 UX Design Bootcamp',
-        organization: 'Atlas Learning Hub',
-        category: 'Course',
-        publishedAt: '2026-03-31',
-        visibility: 'Published'
-    },
-    {
-        id: 'pub-2',
-        title: 'Community Meetup: Building Careers in Tech',
-        organization: 'NovaTech Collective',
-        category: 'Event',
-        publishedAt: '2026-03-29',
-        visibility: 'Published'
-    },
-    {
-        id: 'pub-3',
-        title: 'April Training Schedule Now Available',
-        organization: 'Sahara Skills Academy',
-        category: 'Announcement',
-        publishedAt: '2026-03-28',
-        visibility: 'Published'
-    },
-    {
-        id: 'pub-4',
-        title: '5 Tips for Writing a Strong Professional Profile',
-        organization: 'BrightPath Consulting',
-        category: 'Post',
-        publishedAt: '2026-03-25',
-        visibility: 'Hidden'
-    },
-    {
-        id: 'pub-5',
-        title: 'Hands-on Workshop: Intro to Product Management',
-        organization: 'Makers Union',
-        category: 'Training',
-        publishedAt: '2026-03-24',
-        visibility: 'Published'
-    },
-    {
-        id: 'pub-6',
-        title: 'Partnership Announcement with Local Employers',
-        organization: 'Atlas Learning Hub',
-        category: 'Announcement',
-        publishedAt: '2026-03-20',
-        visibility: 'Published'
-    },
-    {
-        id: 'pub-7',
-        title: 'Weekend Event: Youth Innovation Fair',
-        organization: 'Cedar Community',
-        category: 'Event',
-        publishedAt: '2026-03-18',
-        visibility: 'Hidden'
-    }
-];
+    if (response.status === 204) return undefined;
+    return response.json();
+}
+function connectAdminApi() {
+    if (apiAvailable() && window.confirm('Disconnect the current API session and clear loaded data?')) { disconnectAdminApi(); return; }
+    const base = window.prompt('Backend API base URL (without /api/v1):', apiBase || 'http://localhost:5080');
+    if (!base) return;
+    const token = window.prompt('Paste your admin OIDC access token. It is stored for this browser tab session only:', apiToken);
+    if (!token) return;
+    apiBase = base.trim().replace(/\/+$/, '');
+    apiToken = token.trim();
+    sessionStorage.setItem(API_BASE_KEY, apiBase); sessionStorage.setItem(API_TOKEN_KEY, apiToken);
+    loadAdminData();
+}
+function disconnectAdminApi() {
+    apiBase = ''; apiToken = ''; apiConnected = false;
+    sessionStorage.removeItem(API_BASE_KEY); sessionStorage.removeItem(API_TOKEN_KEY);
+    organizations.splice(0); applications.splice(0); publications.splice(0);
+    renderAll(); showToast('info', 'API disconnected', 'Dashboard data cleared from this session.');
+}
+function toApplication(item) {
+    return { id: item.id, organizationName: item.name, type: item.kind === 'team' ? 'Team' : 'Company',
+        appliedDate: (item.createdAt || '').slice(0, 10), status: item.status, email: '—', phone: '—',
+        location: '—', website: '—', description: item.description || 'No description provided',
+        contactPerson: '—', rejectionReason: item.rejectionReason || undefined };
+}
+async function loadAdminData() {
+    if (!apiAvailable()) { showToast('info', 'Connect the API', 'Use Connect API to load live admin data.'); return; }
+    if (apiLoading) return;
+    apiLoading = true; apiError = '';
+    try {
+        const records = [];
+        for (const status of ['pending', 'approved', 'rejected']) {
+            let cursor = null;
+            do {
+                const query = new URLSearchParams({ status, limit: '50' });
+                if (cursor) query.set('cursor', cursor);
+                const page = await adminApi(`/admin/organizations?${query.toString()}`);
+                records.push(...page.items); cursor = page.nextCursor;
+            } while (cursor);
+        }
+        applications.splice(0, applications.length, ...records.map(toApplication));
+        organizations.splice(0, organizations.length, ...records.filter(x => x.status === 'approved').map(x => ({
+            id: x.id, name: x.name, type: x.kind === 'team' ? 'Team' : 'Company', description: x.description || '',
+            status: 'Active', email: '', phone: '', location: '', website: '', registeredAt: (x.createdAt || '').slice(0, 10)
+        })));
+        publications.splice(0); apiConnected = true; renderAll();
+        showToast('success', 'API connected', `Loaded ${records.length} organization applications.`);
+    } catch (error) {
+        apiConnected = false; apiError = error instanceof Error ? error.message : 'Unknown API error';
+        renderAll(); showToast('error', 'API connection failed', apiError);
+    } finally { apiLoading = false; }
+}
 /* ---------- State ---------- */
 let currentPage = 'dashboard';
 let currentAppTab = 'all';
@@ -362,67 +224,20 @@ function setupMobileSidebar() {
 }
 /* ---------- Dashboard ---------- */
 function renderDashboard() {
-    // Stats
-    const totalOrgs = organizations.length;
     const pendingApps = countByStatus('pending');
-    const approvedOrgs = organizations.filter((o) => o.status === 'Active').length;
-    const rejectedApps = countByStatus('rejected');
-    const totalPubs = publications.length;
-    const publishedPubs = publications.filter((p) => p.visibility === 'Published').length;
-    getEl('stat-total-orgs').textContent = String(totalOrgs);
-    getEl('stat-pending-apps').textContent = String(pendingApps);
-    getEl('stat-approved-orgs').textContent = String(approvedOrgs);
-    getEl('stat-rejected-apps').textContent = String(rejectedApps);
-    getEl('stat-total-pubs').textContent = String(totalPubs);
-    getEl('stat-published-pubs').textContent = String(publishedPubs);
-    // Sidebar badge
-    const badge = getEl('sidebar-pending-badge');
-    badge.textContent = String(pendingApps);
-    badge.classList.toggle('is-empty', pendingApps === 0);
-    // Pending count note on applications page
-    const appsPendingCount = getEl('apps-pending-count');
-    appsPendingCount.textContent = `${pendingApps} pending`;
-    // Applications overview (latest 5)
+    getEl('stat-total-orgs').textContent = apiConnected ? String(organizations.length) : '—';
+    getEl('stat-pending-apps').textContent = apiConnected ? String(pendingApps) : '—';
+    getEl('stat-approved-orgs').textContent = apiConnected ? String(countByStatus('approved')) : '—';
+    getEl('stat-rejected-apps').textContent = apiConnected ? String(countByStatus('rejected')) : '—';
+    getEl('stat-total-pubs').textContent = '—'; getEl('stat-published-pubs').textContent = '—';
+    const badge = getEl('sidebar-pending-badge'); badge.textContent = apiConnected ? String(pendingApps) : '—'; badge.classList.toggle('is-empty', pendingApps === 0);
+    getEl('apps-pending-count').textContent = apiConnected ? `${pendingApps} pending` : 'Connect API to load review queue';
     const appsBody = getEl('dashboard-apps-body');
-    const recentApps = [...applications]
-        .sort((a, b) => b.appliedDate.localeCompare(a.appliedDate))
-        .slice(0, 5);
-    if (recentApps.length === 0) {
-        appsBody.innerHTML = emptyRow(4, 'No applications found', 'Applications will appear here once organizations apply.');
-    }
-    else {
-        appsBody.innerHTML = recentApps
-            .map((app) => `
-        <tr>
-          <td class="td-primary">${escapeHtml(app.organizationName)}</td>
-          <td>${orgTypeBadge(app.type)}</td>
-          <td class="td-muted">${formatDate(app.appliedDate)}</td>
-          <td>${statusBadge(app.status)}</td>
-        </tr>
-      `)
-            .join('');
-    }
-    // Recent publications (latest 5)
-    const pubsBody = getEl('dashboard-pubs-body');
-    const recentPubs = [...publications]
-        .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-        .slice(0, 5);
-    if (recentPubs.length === 0) {
-        pubsBody.innerHTML = emptyRow(4, 'No publications yet', 'Published content will appear here.');
-    }
-    else {
-        pubsBody.innerHTML = recentPubs
-            .map((pub) => `
-        <tr>
-          <td class="td-primary">${escapeHtml(pub.title)}</td>
-          <td class="td-muted">${escapeHtml(pub.organization)}</td>
-          <td>${escapeHtml(pub.category)}</td>
-          <td>${visibilityBadge(pub.visibility)}</td>
-        </tr>
-      `)
-            .join('');
-    }
+    const recentApps = [...applications].sort((a,b) => b.appliedDate.localeCompare(a.appliedDate)).slice(0,5);
+    appsBody.innerHTML = recentApps.length ? recentApps.map(app => `<tr><td class="td-primary">${escapeHtml(app.organizationName)}</td><td>${orgTypeBadge(app.type)}</td><td class="td-muted">${formatDate(app.appliedDate)}</td><td>${statusBadge(app.status)}</td></tr>`).join('') : emptyRow(4, apiConnected ? 'No applications found' : 'Connect API to load data', apiError);
+    getEl('dashboard-pubs-body').innerHTML = emptyRow(4, 'Publication list API unavailable', 'Backend currently supports moderation by publication ID, but not listing all publications.');
 }
+
 function emptyRow(colspan, title, text) {
     return `
     <tr class="table-empty-row">
@@ -520,7 +335,7 @@ function openOrgModal(orgId) {
       </div>
     </div>
     <div class="detail-note">
-      <strong>Note:</strong> This profile is shown from prototype data. In production, these details will be loaded from the organization record via the backend API.
+      <strong>Note:</strong> The current API contract returns organization name, type, description, review status, and timestamps only. Contact and website fields are not provided by the backend yet.
     </div>
   `;
     openModal('org-modal');
@@ -685,47 +500,30 @@ function openReviewModal(appId) {
     openModal('review-modal');
 }
 function handleApprove(appId) {
-    const app = applications.find((a) => a.id === appId);
-    if (!app)
-        return;
-    openConfirmDialog({
-        kicker: 'Approve application',
-        title: 'Approve this organization?',
-        message: `You are about to approve <strong>${escapeHtml(app.organizationName)}</strong>. This will mark the application as approved and allow the organization to proceed as an approved member of the platform.`,
-        okLabel: 'Approve application',
-        okClass: 'btn-primary',
-        requireReason: false,
-        onConfirm: () => {
-            app.status = 'approved';
-            app.rejectionReason = undefined;
-            closeModal('review-modal');
-            renderAll();
-            showToast('success', 'Application approved', `${app.organizationName} has been approved successfully.`);
-        }
-    });
+    const app = applications.find(a => a.id === appId); if (!app) return;
+    openConfirmDialog({ kicker: 'Approve application', title: 'Approve this organization?',
+        message: `You are about to approve <strong>${escapeHtml(app.organizationName)}</strong>. This decision will be saved to the backend.`,
+        okLabel: 'Approve application', okClass: 'btn-primary', requireReason: false,
+        onConfirm: async () => {
+            try { await adminApi(`/admin/organizations/${encodeURIComponent(app.id)}/decision`, 'PUT', { status: 'approved' });
+                closeModal('review-modal'); await loadAdminData(); showToast('success','Application approved',`${app.organizationName} has been approved.`);
+            } catch (e) { showToast('error','Approval failed',e instanceof Error ? e.message : 'Request failed'); }
+        } });
 }
+
 function handleReject(appId) {
-    const app = applications.find((a) => a.id === appId);
-    if (!app)
-        return;
-    openConfirmDialog({
-        kicker: 'Reject application',
-        title: 'Reject this application?',
-        message: `You are about to reject <strong>${escapeHtml(app.organizationName)}</strong>. Please provide a clear reason for the rejection. This reason will be recorded.`,
-        okLabel: 'Reject application',
-        okClass: 'btn-danger',
-        requireReason: true,
-        reasonLabel: 'Rejection reason',
-        reasonPlaceholder: 'Explain why this application is being rejected. This reason will be recorded.',
-        onConfirm: (reason) => {
-            app.status = 'rejected';
-            app.rejectionReason = reason || '';
-            closeModal('review-modal');
-            renderAll();
-            showToast('success', 'Application rejected', `${app.organizationName} has been rejected.`);
-        }
-    });
+    const app = applications.find(a => a.id === appId); if (!app) return;
+    openConfirmDialog({ kicker: 'Reject application', title: 'Reject this application?',
+        message: `You are about to reject <strong>${escapeHtml(app.organizationName)}</strong>. Provide a reason; it will be recorded.`,
+        okLabel: 'Reject application', okClass: 'btn-danger', requireReason: true,
+        reasonLabel: 'Rejection reason', reasonPlaceholder: 'Explain the reason (at least 10 characters).',
+        onConfirm: async reason => {
+            try { await adminApi(`/admin/organizations/${encodeURIComponent(app.id)}/decision`, 'PUT', { status: 'rejected', reason });
+                closeModal('review-modal'); await loadAdminData(); showToast('success','Application rejected',`${app.organizationName} has been rejected.`);
+            } catch (e) { showToast('error','Rejection failed',e instanceof Error ? e.message : 'Request failed'); }
+        } });
 }
+
 function setupApplications() {
     // Tabs
     document.querySelectorAll('.tab-btn[data-app-tab]').forEach((btn) => {
@@ -757,7 +555,7 @@ function renderPublications() {
     const items = getFilteredPublications();
     countEl.textContent = `Showing ${items.length} publication${items.length === 1 ? '' : 's'}`;
     if (items.length === 0) {
-        tbody.innerHTML = emptyRow(6, 'No publications found', 'There are no publications in this category yet.');
+        tbody.innerHTML = emptyRow(6, 'Publication list API unavailable', 'The backend currently has no admin endpoint to list publications. Add an admin publication list endpoint to enable this table.');
         return;
     }
     tbody.innerHTML = items
@@ -1008,6 +806,8 @@ function setupLogout() {
 }
 /* ---------- Top bar date & profile ---------- */
 function setupTopbar() {
+    document.getElementById('btn-connect-api')?.addEventListener('click', connectAdminApi);
+    document.getElementById('btn-refresh-api')?.addEventListener('click', loadAdminData);
     const dateEl = getEl('topbar-date');
     const now = new Date();
     dateEl.textContent = now.toLocaleDateString('en-US', {
@@ -1036,6 +836,7 @@ function renderAll() {
 function init() {
     setupTopbar();
     setupNavigation();
+    if (apiAvailable()) loadAdminData();
     setupMobileSidebar();
     setupModalBasics();
     setupOrganizations();

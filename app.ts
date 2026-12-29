@@ -46,11 +46,100 @@ interface Publication {
   visibility: PubVisibility;
 }
 
-/* ---------- Mock Data (prototype) ---------- */
+/* ---------- Data ---------- */
 
 const organizations: Organization[] = [];
 const applications: Application[] = [];
 const publications: Publication[] = [];
+
+/* ---------- Admin API connection ---------- */
+const API_BASE_KEY = 'nadina-admin-api-base';
+const API_TOKEN_KEY = 'nadina-admin-access-token';
+let apiBase = sessionStorage.getItem(API_BASE_KEY) || '';
+let apiToken = sessionStorage.getItem(API_TOKEN_KEY) || '';
+let apiConnected = false;
+let apiLoading = false;
+let apiError = '';
+const apiAvailable = () => Boolean(apiBase && apiToken);
+type ApiManagedOrganization = {
+  id: string; kind: 'company' | 'team'; name: string; description: string | null;
+  status: 'pending' | 'approved' | 'rejected'; createdAt: string;
+  reviewedAt?: string | null; rejectionReason?: string | null;
+};
+async function adminApi<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  if (!apiAvailable()) throw new Error('Connect the admin API and provide an administrator access token first.');
+  const response = await fetch(`${apiBase.replace(/\/+$/, '')}/api/v1${path}`, {
+    method,
+    headers: { Accept: 'application/json, application/problem+json', Authorization: `Bearer ${apiToken}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  if (!response.ok) {
+    let message = `API request failed (${response.status})`;
+    try { const problem = await response.json(); message = problem.detail || problem.title || message; } catch {}
+    throw new Error(message);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+function connectAdminApi(): void {
+  if (apiAvailable() && window.confirm('Disconnect the current API session and clear loaded data?')) { disconnectAdminApi(); return; }
+  const base = window.prompt('Backend API base URL (without /api/v1):', apiBase || 'http://localhost:5080');
+  if (!base) return;
+  const token = window.prompt('Paste your admin OIDC access token. It is stored for this browser tab session only:', apiToken);
+  if (!token) return;
+  apiBase = base.trim().replace(/\/+$/, '');
+  apiToken = token.trim();
+  sessionStorage.setItem(API_BASE_KEY, apiBase);
+  sessionStorage.setItem(API_TOKEN_KEY, apiToken);
+  loadAdminData();
+}
+function disconnectAdminApi(): void {
+  apiBase = ''; apiToken = ''; apiConnected = false;
+  sessionStorage.removeItem(API_BASE_KEY); sessionStorage.removeItem(API_TOKEN_KEY);
+  organizations.splice(0); applications.splice(0); publications.splice(0);
+  renderAll();
+  showToast('info', 'API disconnected', 'Dashboard data cleared from this session.');
+}
+function toApplication(item: ApiManagedOrganization): Application {
+  return { id: item.id, organizationName: item.name, type: item.kind === 'team' ? 'Team' : 'Company',
+    appliedDate: (item.createdAt || '').slice(0, 10), status: item.status, email: '—', phone: '—',
+    location: '—', website: '—', description: item.description || 'No description provided',
+    contactPerson: '—', rejectionReason: item.rejectionReason || undefined };
+}
+async function loadAdminData(): Promise<void> {
+  if (!apiAvailable()) { showToast('info', 'Connect the API', 'Use Connect API to load live admin data.'); return; }
+  if (apiLoading) return;
+  apiLoading = true; apiError = '';
+  try {
+    const records: ApiManagedOrganization[] = [];
+    for (const status of ['pending', 'approved', 'rejected'] as const) {
+      let cursor: string | null = null;
+      do {
+        const query = new URLSearchParams({ status, limit: '50' });
+        if (cursor) query.set('cursor', cursor);
+        const page = await adminApi<{ items: ApiManagedOrganization[]; nextCursor: string | null }>(`/admin/organizations?${query.toString()}`);
+        records.push(...page.items);
+        cursor = page.nextCursor;
+      } while (cursor);
+    }
+    applications.splice(0, applications.length, ...records.map(toApplication));
+    organizations.splice(0, organizations.length, ...records.filter(x => x.status === 'approved').map(x => ({
+      id: x.id, name: x.name, type: x.kind === 'team' ? 'Team' as OrgType : 'Company' as OrgType,
+      description: x.description || '', status: 'Active' as OrgStatus, email: '—', phone: '—',
+      location: '—', website: '—', registeredAt: (x.createdAt || '').slice(0, 10)
+    })));
+    publications.splice(0);
+    apiConnected = true;
+    renderAll();
+    showToast('success', 'API connected', `Loaded ${records.length} organization applications.`);
+  } catch (error) {
+    apiConnected = false;
+    apiError = error instanceof Error ? error.message : 'Unknown API error';
+    renderAll();
+    showToast('error', 'API connection failed', apiError);
+  } finally { apiLoading = false; }
+}
+
 /* ---------- State ---------- */
 
 let currentPage: PageName = 'dashboard';
@@ -225,66 +314,22 @@ function setupMobileSidebar(): void {
 /* ---------- Dashboard ---------- */
 
 function renderDashboard(): void {
-  // Stats
   const pendingApps = countByStatus('pending');
-
-  getEl<HTMLElement>('stat-total-orgs').textContent = '—';
-  getEl<HTMLElement>('stat-pending-apps').textContent = '—';
-  getEl<HTMLElement>('stat-approved-orgs').textContent = '—';
-  getEl<HTMLElement>('stat-rejected-apps').textContent = '—';
+  getEl<HTMLElement>('stat-total-orgs').textContent = apiConnected ? String(organizations.length) : '—';
+  getEl<HTMLElement>('stat-pending-apps').textContent = apiConnected ? String(pendingApps) : '—';
+  getEl<HTMLElement>('stat-approved-orgs').textContent = apiConnected ? String(countByStatus('approved')) : '—';
+  getEl<HTMLElement>('stat-rejected-apps').textContent = apiConnected ? String(countByStatus('rejected')) : '—';
   getEl<HTMLElement>('stat-total-pubs').textContent = '—';
   getEl<HTMLElement>('stat-published-pubs').textContent = '—';
-
-  // Sidebar badge
   const badge = getEl<HTMLElement>('sidebar-pending-badge');
-  badge.textContent = '—';
+  badge.textContent = apiConnected ? String(pendingApps) : '—';
   badge.classList.toggle('is-empty', pendingApps === 0);
-
-  // Pending count note on applications page
-  const appsPendingCount = getEl<HTMLElement>('apps-pending-count');
-  appsPendingCount.textContent = `${displayCount(pendingApps)} pending`;
-
-  // Applications overview (latest 5)
+  getEl<HTMLElement>('apps-pending-count').textContent = apiConnected ? `${pendingApps} pending` : 'Connect API to load review queue';
   const appsBody = getEl<HTMLTableSectionElement>('dashboard-apps-body');
-  const recentApps = [...applications]
-    .sort((a, b) => b.appliedDate.localeCompare(a.appliedDate))
-    .slice(0, 5);
-
-  if (recentApps.length === 0) {
-    appsBody.innerHTML = emptyRow(4, 'No data yet', '');
-  } else {
-    appsBody.innerHTML = recentApps
-      .map((app) => `
-        <tr>
-          <td class="td-primary">${escapeHtml(app.organizationName)}</td>
-          <td>${orgTypeBadge(app.type)}</td>
-          <td class="td-muted">${formatDate(app.appliedDate)}</td>
-          <td>${statusBadge(app.status)}</td>
-        </tr>
-      `)
-      .join('');
-  }
-
-  // Recent publications (latest 5)
+  const recentApps = [...applications].sort((a,b) => b.appliedDate.localeCompare(a.appliedDate)).slice(0,5);
+  appsBody.innerHTML = recentApps.length ? recentApps.map(app => `<tr><td class="td-primary">${escapeHtml(app.organizationName)}</td><td>${orgTypeBadge(app.type)}</td><td class="td-muted">${formatDate(app.appliedDate)}</td><td>${statusBadge(app.status)}</td></tr>`).join('') : emptyRow(4, apiConnected ? 'No applications found' : 'Connect API to load data', apiError);
   const pubsBody = getEl<HTMLTableSectionElement>('dashboard-pubs-body');
-  const recentPubs = [...publications]
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .slice(0, 5);
-
-  if (recentPubs.length === 0) {
-    pubsBody.innerHTML = emptyRow(4, 'No data yet', '');
-  } else {
-    pubsBody.innerHTML = recentPubs
-      .map((pub) => `
-        <tr>
-          <td class="td-primary">${escapeHtml(pub.title)}</td>
-          <td class="td-muted">${escapeHtml(pub.organization)}</td>
-          <td>${escapeHtml(pub.category)}</td>
-          <td>${visibilityBadge(pub.visibility)}</td>
-        </tr>
-      `)
-      .join('');
-  }
+  pubsBody.innerHTML = emptyRow(4, 'Publication list API unavailable', 'Backend currently supports moderation by publication ID, but not listing all publications.');
 }
 
 function emptyRow(colspan: number, title: string, text: string): string {
@@ -391,7 +436,7 @@ function openOrgModal(orgId: string): void {
       </div>
     </div>
     <div class="detail-note">
-      <strong>Note:</strong> This profile is shown from prototype data. In production, these details will be loaded from the organization record via the backend API.
+      <strong>Note:</strong> The current API contract returns organization name, type, description, review status, and timestamps only. Contact and website fields are not provided by the backend yet.
     </div>
   `;
 
@@ -570,48 +615,29 @@ function openReviewModal(appId: string): void {
   openModal('review-modal');
 }
 
-function handleApprove(appId: string): void {
-  const app = applications.find((a) => a.id === appId);
-  if (!app) return;
-
-  openConfirmDialog({
-    kicker: 'Approve application',
-    title: 'Approve this organization?',
-    message: `You are about to approve <strong>${escapeHtml(app.organizationName)}</strong>. This will mark the application as approved and allow the organization to proceed as an approved member of the platform.`,
-    okLabel: 'Approve application',
-    okClass: 'btn-primary',
-    requireReason: false,
-    onConfirm: () => {
-      app.status = 'approved';
-      app.rejectionReason = undefined;
-      closeModal('review-modal');
-      renderAll();
-      showToast('success', 'Application approved', `${app.organizationName} has been approved successfully.`);
-    }
-  });
+async function handleApprove(appId: string): Promise<void> {
+  const app = applications.find(a => a.id === appId); if (!app) return;
+  openConfirmDialog({ kicker: 'Approve application', title: 'Approve this organization?',
+    message: `You are about to approve <strong>${escapeHtml(app.organizationName)}</strong>. This decision will be saved to the backend.`,
+    okLabel: 'Approve application', okClass: 'btn-primary', requireReason: false,
+    onConfirm: async () => {
+      try { await adminApi<ApiManagedOrganization>(`/admin/organizations/${encodeURIComponent(app.id)}/decision`, 'PUT', { status: 'approved' });
+        closeModal('review-modal'); await loadAdminData(); showToast('success','Application approved',`${app.organizationName} has been approved.`);
+      } catch (e) { showToast('error','Approval failed',e instanceof Error ? e.message : 'Request failed'); }
+    } });
 }
 
 function handleReject(appId: string): void {
-  const app = applications.find((a) => a.id === appId);
-  if (!app) return;
-
-  openConfirmDialog({
-    kicker: 'Reject application',
-    title: 'Reject this application?',
-    message: `You are about to reject <strong>${escapeHtml(app.organizationName)}</strong>. Please provide a clear reason for the rejection. This reason will be recorded.`,
-    okLabel: 'Reject application',
-    okClass: 'btn-danger',
-    requireReason: true,
-    reasonLabel: 'Rejection reason',
-    reasonPlaceholder: 'Explain why this application is being rejected. This reason will be recorded.',
-    onConfirm: (reason) => {
-      app.status = 'rejected';
-      app.rejectionReason = reason || '';
-      closeModal('review-modal');
-      renderAll();
-      showToast('success', 'Application rejected', `${app.organizationName} has been rejected.`);
-    }
-  });
+  const app = applications.find(a => a.id === appId); if (!app) return;
+  openConfirmDialog({ kicker: 'Reject application', title: 'Reject this application?',
+    message: `You are about to reject <strong>${escapeHtml(app.organizationName)}</strong>. Provide a reason; it will be recorded.`,
+    okLabel: 'Reject application', okClass: 'btn-danger', requireReason: true,
+    reasonLabel: 'Rejection reason', reasonPlaceholder: 'Explain the reason (at least 10 characters).',
+    onConfirm: async reason => {
+      try { await adminApi<ApiManagedOrganization>(`/admin/organizations/${encodeURIComponent(app.id)}/decision`, 'PUT', { status: 'rejected', reason });
+        closeModal('review-modal'); await loadAdminData(); showToast('success','Application rejected',`${app.organizationName} has been rejected.`);
+      } catch (e) { showToast('error','Rejection failed',e instanceof Error ? e.message : 'Request failed'); }
+    } });
 }
 
 function setupApplications(): void {
@@ -936,6 +962,10 @@ function setupLogout(): void {
 /* ---------- Top bar date & profile ---------- */
 
 function setupTopbar(): void {
+  const connectBtn = document.getElementById('btn-connect-api');
+  connectBtn?.addEventListener('click', connectAdminApi);
+  const refreshBtn = document.getElementById('btn-refresh-api');
+  refreshBtn?.addEventListener('click', loadAdminData);
   const dateEl = getEl<HTMLElement>('topbar-date');
   const now = new Date();
   dateEl.textContent = now.toLocaleDateString('en-US', {
