@@ -1,6 +1,6 @@
 # NADINA Admin Dashboard
 
-Responsive HTML/CSS/TypeScript admin UI for the NADINA pilot. The dashboard can connect to the backend API and perform administrator organization review actions.
+Responsive HTML/CSS/TypeScript admin UI for the NADINA pilot. The dashboard connects to the backend API for organization review and publication moderation.
 
 ## Live API connection
 
@@ -13,15 +13,17 @@ Responsive HTML/CSS/TypeScript admin UI for the NADINA pilot. The dashboard can 
 ## Implemented against API contract v1
 
 - Loads admin organization applications for pending, approved, and rejected states using `GET /api/v1/admin/organizations?status=...&limit=50&cursor=...` (cursor pagination).
-- Shows live application counts and the pending review badge.
+- Loads all admin publications, including hidden ones, through `GET /api/v1/admin/publications?limit=50&cursor=...` (cursor pagination).
+- Shows live organization and publication metrics, recent publications, and the pending review badge.
 - Approves applications using `PUT /api/v1/admin/organizations/{id}/decision` with `{ "status": "approved" }`.
 - Rejects applications using the same endpoint with `{ "status": "rejected", "reason": "..." }`; reason validation requires at least 10 characters.
-- Refreshes data after a successful decision and reports API/network errors without silently mutating local records.
+- Hides publications through `PUT /api/v1/admin/posts/{id}/visibility` with a hidden visibility payload; repeated hide is safe.
+- Refreshes data after successful decisions/moderation and reports API/network errors without silently mutating local records.
 - Uses the existing responsive layout, filters, details modal, confirmation dialogs, and accessible empty states.
 
 ## Backend contract gaps (not faked in the UI)
 
-The current API contract does not expose a list endpoint for all publications, so the Publications table and publication dashboard metrics show an explicit unavailable/empty state rather than invented data. The contract does support `GET /api/v1/admin/posts/{id}` and `PUT /api/v1/admin/posts/{id}/visibility`, but the dashboard cannot offer a complete publication list or hide workflow until an admin list endpoint is added.
+The dashboard now consumes the admin publication list and hide endpoint on the `admin-publication-list` backend branch. Merge and deploy that backend branch before using publication moderation against the pilot API.
 
 The contract also does not include an admin identity/profile endpoint for this UI. The dashboard accepts a short-lived access token from the existing OIDC provider; it does not implement an independent username/password login or token refresh flow. Use the organization's secure identity-provider login to obtain the token.
 
@@ -40,7 +42,7 @@ Then serve the repository root as static files. TypeScript compiles `app.ts` to 
 
 The admin organization review workflow is merged into `main`. On a browser tab with an existing API session, the dashboard automatically reloads its live queue on startup. Signing out clears the stored API base URL and access token for that tab; reconnecting requires a fresh administrator token.
 
-The remaining production dependencies are outside this static dashboard: select and configure the OIDC provider/admin provisioning, add an admin publication-list endpoint, and define the moderation/reporting API. Do not use this UI with fake publication or moderation data. Before pilot release, verify the configured backend, CORS, admin role authorization, token expiry, and approve/reject behavior in a live browser session.
+The remaining production dependencies are outside this static dashboard: select and configure the OIDC provider/admin provisioning, define the moderation/reporting API. Do not use this UI with fake publication or moderation data. Before pilot release, verify the configured backend, CORS, admin role authorization, token expiry, and approve/reject behavior in a live browser session.
 
 ## Files
 
