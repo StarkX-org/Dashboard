@@ -1006,6 +1006,7 @@ function init(): void {
   setupPublications();
   setupLogout();
   renderAll();
+  if (apiAvailable()) void loadAdminData();
 }
 
 if (document.readyState === 'loading') {
