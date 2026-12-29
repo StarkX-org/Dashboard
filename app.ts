@@ -912,7 +912,7 @@ function handleLogout(): void {
   openConfirmDialog({
     kicker: 'Sign out',
     title: 'Log out of the admin panel?',
-    message: 'You will be signed out of this admin session. Any unsaved view state will be cleared.',
+    message: 'You will be signed out and the API access token will be removed from this browser tab.',
     okLabel: 'Logout',
     okClass: 'btn-danger',
     requireReason: false,
@@ -936,7 +936,7 @@ function showSessionEnded(): void {
         </div>
         <h2 class="session-card-title">You have been logged out</h2>
         <p class="session-card-text">This admin session has ended. In a production environment, you would be redirected to the secure sign-in page.</p>
-        <button class="btn btn-primary" id="btn-return-session">Return to dashboard (prototype)</button>
+        <button class="btn btn-primary" id="btn-return-session">Connect admin API</button>
       </div>
     `;
     document.body.appendChild(overlay);
@@ -946,7 +946,7 @@ function showSessionEnded(): void {
       returnBtn.addEventListener('click', () => {
         overlay?.classList.remove('is-open');
         document.body.style.overflow = '';
-        showToast('info', 'Session restored', 'Prototype session restored for demonstration.');
+        connectAdminApi();
       });
     }
   }
