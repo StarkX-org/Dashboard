@@ -766,6 +766,7 @@ function handleLogout() {
         okClass: 'btn-danger',
         requireReason: false,
         onConfirm: () => {
+            disconnectAdminApi();
             showSessionEnded();
         }
     });
