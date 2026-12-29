@@ -67,13 +67,28 @@ async function loadAdminData() {
                 records.push(...page.items); cursor = page.nextCursor;
             } while (cursor);
         }
+        const publicationRecords = [];
+        let publicationCursor = null;
+        do {
+            const query = new URLSearchParams({ limit: '50' });
+            if (publicationCursor)
+                query.set('cursor', publicationCursor);
+            const page = await adminApi(`/admin/publications?${query.toString()}`);
+            publicationRecords.push(...page.items);
+            publicationCursor = page.nextCursor;
+        } while (publicationCursor);
         applications.splice(0, applications.length, ...records.map(toApplication));
         organizations.splice(0, organizations.length, ...records.filter(x => x.status === 'approved').map(x => ({
             id: x.id, name: x.name, type: x.kind === 'team' ? 'Team' : 'Company', description: x.description || '',
             status: 'Active', email: '', phone: '', location: '', website: '', registeredAt: (x.createdAt || '').slice(0, 10)
         })));
-        publications.splice(0); apiConnected = true; renderAll();
-        showToast('success', 'API connected', `Loaded ${records.length} organization applications.`);
+        publications.splice(0, publications.length, ...publicationRecords.map(item => ({
+            id: item.id, title: item.title, organization: item.organizationName,
+            category: capitalize(item.category), publishedAt: item.publishedAt.slice(0, 10),
+            visibility: item.visibility === 'hidden' ? 'Hidden' : 'Published'
+        })));
+        apiConnected = true; renderAll();
+        showToast('success', 'API connected', `Loaded ${records.length} organization applications and ${publicationRecords.length} publications.`);
     } catch (error) {
         apiConnected = false; apiError = error instanceof Error ? error.message : 'Unknown API error';
         renderAll(); showToast('error', 'API connection failed', apiError);
@@ -229,13 +244,14 @@ function renderDashboard() {
     getEl('stat-pending-apps').textContent = apiConnected ? String(pendingApps) : '—';
     getEl('stat-approved-orgs').textContent = apiConnected ? String(countByStatus('approved')) : '—';
     getEl('stat-rejected-apps').textContent = apiConnected ? String(countByStatus('rejected')) : '—';
-    getEl('stat-total-pubs').textContent = '—'; getEl('stat-published-pubs').textContent = '—';
+    getEl('stat-total-pubs').textContent = apiConnected ? String(publications.length) : '—'; getEl('stat-published-pubs').textContent = apiConnected ? String(publications.filter(p => p.visibility === 'Published').length) : '—';
     const badge = getEl('sidebar-pending-badge'); badge.textContent = apiConnected ? String(pendingApps) : '—'; badge.classList.toggle('is-empty', pendingApps === 0);
     getEl('apps-pending-count').textContent = apiConnected ? `${pendingApps} pending` : 'Connect API to load review queue';
     const appsBody = getEl('dashboard-apps-body');
     const recentApps = [...applications].sort((a,b) => b.appliedDate.localeCompare(a.appliedDate)).slice(0,5);
     appsBody.innerHTML = recentApps.length ? recentApps.map(app => `<tr><td class="td-primary">${escapeHtml(app.organizationName)}</td><td>${orgTypeBadge(app.type)}</td><td class="td-muted">${formatDate(app.appliedDate)}</td><td>${statusBadge(app.status)}</td></tr>`).join('') : emptyRow(4, apiConnected ? 'No applications found' : 'Connect API to load data', apiError);
-    getEl('dashboard-pubs-body').innerHTML = emptyRow(4, 'Publication list API unavailable', 'Backend currently supports moderation by publication ID, but not listing all publications.');
+    const recentPubs = [...publications].sort((a,b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0,5);
+    getEl('dashboard-pubs-body').innerHTML = recentPubs.length ? recentPubs.map(pub => `<tr><td class="td-primary">${escapeHtml(pub.title)}</td><td>${escapeHtml(pub.organization)}</td><td>${escapeHtml(pub.category)}</td><td>${visibilityBadge(pub.visibility)}</td></tr>`).join('') : emptyRow(4, apiConnected ? 'No publications found' : 'Connect API to load data', apiError);
 }
 
 function emptyRow(colspan, title, text) {
@@ -583,14 +599,21 @@ function handleHidePublication(pubId) {
     openConfirmDialog({
         kicker: 'Hide publication',
         title: 'Hide this publication?',
-        message: `You are about to hide <strong>${escapeHtml(pub.title)}</strong> by ${escapeHtml(pub.organization)}. This will remove it from public visibility. This action can be reviewed by an administrator later.`,
+        message: `You are about to hide <strong>${escapeHtml(pub.title)}</strong> by ${escapeHtml(pub.organization)}. This will remove it from public visibility.`,
         okLabel: 'Hide publication',
         okClass: 'btn-danger',
         requireReason: false,
         onConfirm: () => {
-            pub.visibility = 'Hidden';
-            renderAll();
-            showToast('success', 'Publication hidden', `"${pub.title}" is now hidden.`);
+            void (async () => {
+                try {
+                    await adminApi(`/admin/posts/${encodeURIComponent(pub.id)}/visibility`, 'PUT', { visibility: 'hidden' });
+                    await loadAdminData();
+                    showToast('success', 'Publication hidden', `"${pub.title}" is now hidden on the server.`);
+                }
+                catch (error) {
+                    showToast('error', 'Could not hide publication', error instanceof Error ? error.message : 'Unknown API error');
+                }
+            })();
         }
     });
 }
