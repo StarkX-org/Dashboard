@@ -336,8 +336,8 @@ function renderDashboard(): void {
   getEl<HTMLElement>('stat-pending-apps').textContent = apiConnected ? String(pendingApps) : '—';
   getEl<HTMLElement>('stat-approved-orgs').textContent = apiConnected ? String(countByStatus('approved')) : '—';
   getEl<HTMLElement>('stat-rejected-apps').textContent = apiConnected ? String(countByStatus('rejected')) : '—';
-  getEl<HTMLElement>('stat-total-pubs').textContent = '—';
-  getEl<HTMLElement>('stat-published-pubs').textContent = '—';
+  getEl<HTMLElement>('stat-total-pubs').textContent = apiConnected ? String(publications.length) : '—';
+  getEl<HTMLElement>('stat-published-pubs').textContent = apiConnected ? String(publications.filter(p => p.visibility === 'Published').length) : '—';
   const badge = getEl<HTMLElement>('sidebar-pending-badge');
   badge.textContent = apiConnected ? String(pendingApps) : '—';
   badge.classList.toggle('is-empty', pendingApps === 0);
@@ -346,7 +346,8 @@ function renderDashboard(): void {
   const recentApps = [...applications].sort((a,b) => b.appliedDate.localeCompare(a.appliedDate)).slice(0,5);
   appsBody.innerHTML = recentApps.length ? recentApps.map(app => `<tr><td class="td-primary">${escapeHtml(app.organizationName)}</td><td>${orgTypeBadge(app.type)}</td><td class="td-muted">${formatDate(app.appliedDate)}</td><td>${statusBadge(app.status)}</td></tr>`).join('') : emptyRow(4, apiConnected ? 'No applications found' : 'Connect API to load data', apiError);
   const pubsBody = getEl<HTMLTableSectionElement>('dashboard-pubs-body');
-  const recentPubs = [...publications].sort((a,b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0,5);\n  pubsBody.innerHTML = recentPubs.length ? recentPubs.map(pub => `<tr><td class=\"td-primary\">${escapeHtml(pub.title)}</td><td>${escapeHtml(pub.organization)}</td><td>${escapeHtml(pub.category)}</td><td>${visibilityBadge(pub.visibility)}</td></tr>`).join('') : emptyRow(4, apiConnected ? 'No publications found' : 'Connect API to load data', apiError);
+  const recentPubs = [...publications].sort((a,b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0,5);
+  pubsBody.innerHTML = recentPubs.length ? recentPubs.map(pub => `<tr><td class=\"td-primary\">${escapeHtml(pub.title)}</td><td>${escapeHtml(pub.organization)}</td><td>${escapeHtml(pub.category)}</td><td>${visibilityBadge(pub.visibility)}</td></tr>`).join('') : emptyRow(4, apiConnected ? 'No publications found' : 'Connect API to load data', apiError);
 }
 
 function emptyRow(colspan: number, title: string, text: string): string {
