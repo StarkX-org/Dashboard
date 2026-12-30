@@ -23,7 +23,7 @@ Responsive HTML/CSS/TypeScript admin UI for the NADINA pilot. The dashboard conn
 
 ## Backend contract gaps (not faked in the UI)
 
-The dashboard now consumes the admin publication list and hide endpoint on the `admin-publication-list` backend branch. Merge and deploy that backend branch before using publication moderation against the pilot API.
+The admin publication listing and hide endpoints are now merged into the canonical Nadina `backend` branch. The dashboard consumes `GET /api/v1/admin/publications` and `PUT /api/v1/admin/posts/{id}/visibility` directly.
 
 The contract also does not include an admin identity/profile endpoint for this UI. The dashboard accepts a short-lived access token from the existing OIDC provider; it does not implement an independent username/password login or token refresh flow. Use the organization's secure identity-provider login to obtain the token.
 
@@ -42,7 +42,7 @@ Then serve the repository root as static files. TypeScript compiles `app.ts` to 
 
 The admin organization review workflow is merged into `main`. On a browser tab with an existing API session, the dashboard automatically reloads its live queue on startup. Signing out clears the stored API base URL and access token for that tab; reconnecting requires a fresh administrator token.
 
-The remaining production dependencies are outside this static dashboard: select and configure the OIDC provider/admin provisioning, define the moderation/reporting API. Do not use this UI with fake publication or moderation data. Before pilot release, verify the configured backend, CORS, admin role authorization, token expiry, and approve/reject behavior in a live browser session.
+Auth0 Free is the selected pilot identity provider. The Auth0 tenant, Native app/API configuration, and admin pilot account still need to be provisioned. This static dashboard currently accepts a short-lived administrator OIDC access token manually; it does not perform the Auth0 login or refresh flow itself. User-report moderation remains out of scope because the backend has no report queue API. Before pilot release, verify the configured backend, CORS, admin role authorization, token expiry, publication listing/hide, and approve/reject behavior in a live browser session.
 
 ## Files
 
