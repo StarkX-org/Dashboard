@@ -4,11 +4,12 @@ Responsive HTML/CSS/TypeScript admin UI for the NADINA pilot. The dashboard conn
 
 ## Live API connection
 
-1. Run the backend and configure its authentication issuer/audience as described in the Nadina backend README.
+1. Run the backend and configure its Auth0 issuer and API audience (`https://nadina-api`) as described in the Nadina backend README.
 2. Serve this dashboard over HTTP (for example, VS Code Live Server or any static web server). Do not rely on opening the file directly when browser storage or API CORS policies block requests.
 3. Click **Connect API** and enter the API host without `/api/v1` (for example `http://localhost:5080`) plus an administrator OIDC access token.
 4. Click **Refresh** to load the live review queue. The token and base URL are stored in `sessionStorage` for this tab session only.
 5. Backend API requests use `Authorization: Bearer <token>`. Admin role enforcement remains server-side.
+6. Add the exact dashboard origin to the backend CORS allowlist using `Cors__AllowedOrigins__0`; do not use a wildcard in production.
 
 ## Implemented against API contract v1
 
@@ -21,7 +22,7 @@ Responsive HTML/CSS/TypeScript admin UI for the NADINA pilot. The dashboard conn
 - Refreshes data after successful decisions/moderation and reports API/network errors without silently mutating local records.
 - Uses the existing responsive layout, filters, details modal, confirmation dialogs, and accessible empty states.
 
-## Backend contract gaps (not faked in the UI)
+## Backend integration notes
 
 The admin publication listing and hide endpoints are now merged into the canonical Nadina `backend` branch. The dashboard consumes `GET /api/v1/admin/publications` and `PUT /api/v1/admin/posts/{id}/visibility` directly.
 
